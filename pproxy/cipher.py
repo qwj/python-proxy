@@ -5,12 +5,13 @@ class BaseCipher(object):
     CACHE = {}
     def __init__(self, key, ota=False, setup_key=True):
         if self.KEY_LENGTH > 0 and setup_key:
-            self.key = self.CACHE.get(b'key'+key)
+            cache_key = (self.KEY_LENGTH, key)
+            self.key = self.CACHE.get(cache_key)
             if self.key is None:
                 keybuf = []
                 while len(b''.join(keybuf)) < self.KEY_LENGTH:
                     keybuf.append(hashlib.md5((keybuf[-1] if keybuf else b'') + key).digest())
-                self.key = self.CACHE[b'key'+key] = b''.join(keybuf)[:self.KEY_LENGTH]
+                self.key = self.CACHE[cache_key] = b''.join(keybuf)[:self.KEY_LENGTH]
         else:
             self.key = key
         self.ota = ota
@@ -47,7 +48,7 @@ class AEADCipher(BaseCipher):
     @property
     def nonce(self):
         ret = self._nonce.to_bytes(self.NONCE_LENGTH, 'little')
-        self._nonce = (self._nonce+1) & ((1<<self.NONCE_LENGTH)-1)
+        self._nonce = (self._nonce+1) & ((1<<(self.NONCE_LENGTH*8))-1)
         return ret
     def decrypt(self, s):
         self._buffer.extend(s)
